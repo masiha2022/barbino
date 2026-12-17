@@ -147,6 +147,19 @@ export default function App() {
     saveDarkModePreference(next);
   };
 
+  /** Smooth tab change via View Transition API when supported (Chrome/Edge/Safari 18+) */
+  const goToTab = (key: TabKey) => {
+    const apply = () => {
+      setShowAdminSheets(false);
+      setActiveTab(key);
+    };
+    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
+      (document as Document & { startViewTransition: (cb: () => void) => void }).startViewTransition(apply);
+    } else {
+      apply();
+    }
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(input));
@@ -370,8 +383,7 @@ export default function App() {
                       void handleCalculateSubmit();
                       return;
                     }
-                    setShowAdminSheets(false);
-                    setActiveTab(key);
+                    goToTab(key);
                   }}
                   className={`relative py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
@@ -540,10 +552,9 @@ export default function App() {
                   void handleCalculateSubmit();
                   return;
                 }
-                setShowAdminSheets(false);
-                setActiveTab(key);
+                goToTab(key);
               }}
-              className={`relative min-h-[38px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors duration-150 cursor-pointer ${
+              className={`relative min-h-[38px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors duration-150 cursor-pointer touch-target ${
                 isActive
                   ? 'text-[#0A6650]'
                   : 'text-[#647570] hover:text-[#0F1B18]'

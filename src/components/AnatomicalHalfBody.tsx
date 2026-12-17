@@ -214,8 +214,12 @@ export function AnatomicalHalfBody({
   // Keep rotation in a friendly visual range for half-body (prevent extreme flip)
   const visualRotY = ((rotY % 360) + 360) % 360;
   const clampedVisual = visualRotY > 180 ? visualRotY - 360 : visualRotY;
-  // Soft limit so silhouette doesn't look broken
-  const displayRot = Math.max(-55, Math.min(55, clampedVisual));
+  // Soft limit so silhouette doesn't look broken — wider range for clearer 3D feel
+  const displayRot = Math.max(-62, Math.min(62, clampedVisual));
+  // Secondary depth cues that make even small Y rotations readable
+  const depthScale = 1 - Math.abs(displayRot) * 0.0018;
+  const tiltX = displayRot * -0.12; // slight counter-tilt for parallax feel
+  const shadowX = displayRot * 0.14;
 
   return (
     <div
@@ -284,8 +288,8 @@ export function AnatomicalHalfBody({
         className="w-full h-full min-h-0 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none"
         style={{
           transformStyle: 'preserve-3d',
-          transform: `rotateY(${displayRot}deg)`,
-          transition: isDragging ? 'none' : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
+          transform: `rotateY(${displayRot}deg) rotateX(${tiltX}deg) scale(${depthScale})`,
+          transition: isDragging ? 'none' : 'transform 340ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -298,8 +302,8 @@ export function AnatomicalHalfBody({
           preserveAspectRatio="xMidYMid meet"
           className="h-full w-full overflow-visible"
           style={{
-            filter: `drop-shadow(${displayRot * 0.08}px 4px 10px rgba(15,27,24,0.12))`,
-            transition: 'filter 200ms ease',
+            filter: `drop-shadow(${shadowX}px 6px 14px rgba(15,27,24,0.16))`,
+            transition: isDragging ? 'none' : 'filter 280ms ease',
           }}
         >
           <defs>
