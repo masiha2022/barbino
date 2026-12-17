@@ -190,30 +190,21 @@ export default function App() {
 
     const cleanCity = input.city.trim();
     const validPhone = normalizeIranPhone(phone);
-
-    if (cleanCity.length < 2 && !validPhone) {
-      setLeadSubmitError('نام شهر و شماره موبایل معتبر را وارد کنید');
-      setShowAdminSheets(false);
-      setActiveTab('calculator');
-      return;
-    }
-
-    if (cleanCity.length < 2) {
-      setLeadSubmitError('نام شهر را انتخاب یا وارد کنید');
-      setShowAdminSheets(false);
-      setActiveTab('calculator');
-      return;
-    }
-
-    if (!validPhone) {
-      setLeadSubmitError('شماره موبایل ۱۱ رقمی معتبر وارد کنید');
-      setShowAdminSheets(false);
-      setActiveTab('calculator');
-      return;
-    }
+    const hasLeadData = cleanCity.length >= 2 && !!validPhone;
 
     setLeadSubmitError(null);
     trackFunnelEvent('calculation');
+
+    // Always allow viewing results. Lead submission is optional.
+    // If user provided city + phone, attempt to submit lead in background.
+    // If not, just show the result immediately.
+
+    if (!hasLeadData) {
+      // No lead data → go straight to results (core fix for forced capture)
+      setShowAdminSheets(false);
+      setActiveTab('result');
+      return;
+    }
 
     const signature = [
       validPhone,
@@ -260,9 +251,10 @@ export default function App() {
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok) {
-        setLeadSubmitError(data.error || 'خطا در ثبت اطلاعات. دوباره تلاش کنید.');
+        // Even if lead submit fails, still show the result
+        setLeadSubmitError(data.error || 'خطا در ثبت اطلاعات (نتیجه همچنان نمایش داده می‌شود)');
         setShowAdminSheets(false);
-        setActiveTab('calculator');
+        setActiveTab('result');
         return;
       }
       lastSubmittedSigRef.current = signature;

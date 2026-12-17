@@ -584,10 +584,10 @@ export function CalculatorView({
           </div>
         </div>
 
-        {/* Vertically Stacked City & Mobile Phone Card */}
+        {/* Optional City & Mobile Phone - lead capture is no longer required to view results */}
         <div className="shrink-0 flex flex-col gap-0.5 sm:gap-1">
           <span className="text-[10px] sm:text-[12px] font-semibold text-[#52635E] px-0.5 leading-tight">
-            شهر و شماره موبایل برای دریافت گزارش
+            شهر و شماره موبایل <span className="font-normal text-[#7A8A85]">(اختیاری – برای دریافت مشاوره)</span>
           </span>
           <input
             type="text"
@@ -601,7 +601,7 @@ export function CalculatorView({
           />
           <div
             className={`bg-white rounded-xl border flex flex-col divide-y divide-[#0F1B18]/[0.06] transition-colors shadow-[0_2px_8px_-4px_rgba(15,27,24,0.04)] ${
-              submitError && (!validNormalizedPhone || input.city.trim().length < 2)
+              submitError
                 ? 'border-[#C84337]/65'
                 : 'border-[#0F1B18]/[0.08] focus-within:border-[#0A6650]'
             }`}
@@ -613,7 +613,7 @@ export function CalculatorView({
                 onClearError?.();
               }}
               onSelectComplete={() => phoneInputRef.current?.focus()}
-              placeholder="نام شهر (الزامی)"
+              placeholder="نام شهر (اختیاری)"
               compact
               dropUp
               borderless
@@ -631,7 +631,7 @@ export function CalculatorView({
                   onPhoneChange(cleaned);
                   onClearError?.();
                 }}
-                placeholder="09123456789"
+                placeholder="09123456789 (اختیاری)"
                 aria-label="شماره موبایل"
                 className="w-full min-h-[28px] sm:min-h-[38px] bg-transparent text-[#0F1B18] placeholder:text-[#647570] text-[11.5px] sm:text-[13px] font-semibold text-center tracking-wide tabular-nums focus:outline-none select-text"
               />
@@ -645,6 +645,9 @@ export function CalculatorView({
               {submitError}
             </p>
           )}
+          <p className="text-[9px] sm:text-[10.5px] text-[#7A8A85] text-center leading-tight pt-0.5">
+            می‌توانید بدون وارد کردن اطلاعات تماس، کارنامه را مشاهده کنید
+          </p>
         </div>
 
         {/* Architectural Animated Gradient Primary CTA */}
