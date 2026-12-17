@@ -387,10 +387,10 @@ input[type="range"].barbi-slider::-moz-range-thumb:active {
 @keyframes gentleBreath {
   0%,
   100% {
-    transform: scale(1);
+    transform: scale(1) scaleY(1);
   }
   50% {
-    transform: scale(1.012);
+    transform: scale(1.008) scaleY(1.015);
   }
 }
 

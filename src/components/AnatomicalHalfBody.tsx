@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Gender } from '../utils/bodyAnalysis';
 import { triggerHaptic } from '../utils/haptics';
 
@@ -16,8 +16,12 @@ interface AnatomicalHalfBodyProps {
 type ScanLayer = 'adipose' | 'structural' | 'compare';
 
 /**
- * Clean pure-white anatomical studio viewport rendering a sculpted
- * left half-body silhouette that morphs smoothly with BMI, height, gender, and WHtR.
+ * Interactive 3D-style anatomical half-body silhouette.
+ * - Soft morphing on BMI / WHtR / height changes
+ * - Calm breathing animation
+ * - Drag or buttons for Y-axis rotation (3D illusion with perspective)
+ * - Optional auto-rotate
+ * - Layer toggle: adipose / structural / compare (current vs ideal)
  */
 export function AnatomicalHalfBody({
   gender,
@@ -27,6 +31,13 @@ export function AnatomicalHalfBody({
   whtrRatio,
 }: AnatomicalHalfBodyProps) {
   const [layer, setLayer] = useState<ScanLayer>('adipose');
+  const [rotY, setRotY] = useState(0);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartX = useRef(0);
+  const dragStartRot = useRef(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const isFemale = gender === 'female';
   const isStructural = layer === 'structural';
   const isCompare = layer === 'compare';
@@ -159,29 +170,142 @@ export function AnatomicalHalfBody({
     );
   };
 
+  // Auto-rotate
+  useEffect(() => {
+    if (!autoRotate || isDragging) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      setRotY((r) => r + dt * 18); // ~18 deg/sec
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [autoRotate, isDragging]);
+
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('[data-control]')) return;
+    setIsDragging(true);
+    setAutoRotate(false);
+    dragStartX.current = e.clientX;
+    dragStartRot.current = rotY;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  }, [rotY]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    if (!isDragging) return;
+    const dx = e.clientX - dragStartX.current;
+    // Drag left/right → rotate around Y (inverted for natural feel on mirrored body)
+    setRotY(dragStartRot.current - dx * 0.45);
+  }, [isDragging]);
+
+  const onPointerUp = useCallback(() => {
+    setIsDragging(false);
+  }, []);
+
+  const nudgeRotate = (delta: number) => {
+    triggerHaptic(4);
+    setAutoRotate(false);
+    setRotY((r) => r + delta);
+  };
+
+  // Keep rotation in a friendly visual range for half-body (prevent extreme flip)
+  const visualRotY = ((rotY % 360) + 360) % 360;
+  const clampedVisual = visualRotY > 180 ? visualRotY - 360 : visualRotY;
+  // Soft limit so silhouette doesn't look broken
+  const displayRot = Math.max(-55, Math.min(55, clampedVisual));
+
   return (
     <div
+      ref={containerRef}
       data-anatomy-white="true"
-      className="h-full rounded-2xl bg-white border border-[#0F1B18]/[0.07] shadow-[0_2px_12px_-4px_rgba(15,27,24,0.05)] p-1 sm:p-2.5 flex items-center justify-center overflow-hidden select-none"
+      className="h-full rounded-2xl bg-white border border-[#0F1B18]/[0.07] shadow-[0_2px_12px_-4px_rgba(15,27,24,0.05)] p-1 sm:p-2.5 flex flex-col items-center justify-center overflow-hidden select-none relative"
+      style={{ perspective: '900px' }}
     >
-      <button
-        type="button"
-        onClick={cycleLayer}
-        aria-label="شکل آناتومی نیمه‌چپ بدن"
-        className="w-full h-full min-h-0 flex items-center justify-center cursor-pointer focus:outline-none active:scale-[0.985] transition-transform"
+      {/* 3D controls */}
+      <div
+        data-control
+        className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between gap-1 pointer-events-none"
+      >
+        <div className="flex gap-1 pointer-events-auto">
+          <button
+            type="button"
+            data-control
+            onClick={() => nudgeRotate(-18)}
+            className="w-8 h-8 rounded-full bg-white/90 border border-[#0F1B18]/10 shadow-sm flex items-center justify-center text-[#0F1B18] text-sm font-bold active:scale-95 transition-transform"
+            aria-label="چرخش به چپ"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            data-control
+            onClick={() => nudgeRotate(18)}
+            className="w-8 h-8 rounded-full bg-white/90 border border-[#0F1B18]/10 shadow-sm flex items-center justify-center text-[#0F1B18] text-sm font-bold active:scale-95 transition-transform"
+            aria-label="چرخش به راست"
+          >
+            ›
+          </button>
+        </div>
+        <div className="flex gap-1 pointer-events-auto">
+          <button
+            type="button"
+            data-control
+            onClick={() => {
+              triggerHaptic(5);
+              setAutoRotate((v) => !v);
+            }}
+            className={`px-2.5 h-8 rounded-full text-[11px] font-semibold border shadow-sm active:scale-95 transition-all ${
+              autoRotate
+                ? 'bg-[var(--accent)] text-white border-transparent'
+                : 'bg-white/90 text-[#0F1B18] border-[#0F1B18]/10'
+            }`}
+            aria-label="چرخش خودکار"
+          >
+            ۳۶۰°
+          </button>
+          <button
+            type="button"
+            data-control
+            onClick={cycleLayer}
+            className="px-2.5 h-8 rounded-full bg-white/90 border border-[#0F1B18]/10 shadow-sm text-[11px] font-semibold text-[#0F1B18] active:scale-95 transition-transform"
+            aria-label="تغییر لایه"
+          >
+            {layer === 'adipose' ? 'چربی' : layer === 'structural' ? 'اسکلت' : 'مقایسه'}
+          </button>
+        </div>
+      </div>
+
+      <div
+        role="img"
+        aria-label="نمایه آناتومی سه‌بعدی نیمه‌چپ بدن — بکشید برای چرخش"
+        className="w-full h-full min-h-0 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none"
+        style={{
+          transformStyle: 'preserve-3d',
+          transform: `rotateY(${displayRot}deg)`,
+          transition: isDragging ? 'none' : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
         dir="ltr"
       >
         <svg
           viewBox="0 6 76 296"
           preserveAspectRatio="xMidYMid meet"
           className="h-full w-full overflow-visible"
-          role="img"
-          aria-label="نمایه آناتومی نیمه‌چپ بدن"
+          style={{
+            filter: `drop-shadow(${displayRot * 0.08}px 4px 10px rgba(15,27,24,0.12))`,
+            transition: 'filter 200ms ease',
+          }}
         >
           <defs>
             <linearGradient id="whiteStudioBodyFill" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor={primaryStroke} stopOpacity={isStructural ? 0.1 : 0.2} />
-              <stop offset="100%" stopColor={primaryStroke} stopOpacity={0.05} />
+              <stop offset="0%" stopColor={primaryStroke} stopOpacity={isStructural ? 0.1 : 0.22} />
+              <stop offset="100%" stopColor={primaryStroke} stopOpacity="0.05" />
             </linearGradient>
             <linearGradient id="whiteCompareTargetFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#0A6650" stopOpacity="0.28" />
@@ -191,13 +315,18 @@ export function AnatomicalHalfBody({
               <stop
                 offset="0%"
                 stopColor="#D97706"
-                stopOpacity={isExcess && !isStructural && !isCompare ? 0.24 : 0}
+                stopOpacity={isExcess && !isStructural && !isCompare ? 0.26 : 0}
               />
               <stop offset="100%" stopColor="#D97706" stopOpacity="0" />
             </radialGradient>
+            {/* Subtle depth shading for 3D feel */}
+            <linearGradient id="depthShade" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#000" stopOpacity="0.06" />
+              <stop offset="55%" stopColor="#000" stopOpacity="0" />
+              <stop offset="100%" stopColor="#000" stopOpacity="0.04" />
+            </linearGradient>
           </defs>
 
-          {/* Calibration Ruler Ticks in Structural / Compare Modes */}
           {(isStructural || isCompare) && (
             <g stroke="#0F1B18" strokeOpacity="0.16" strokeWidth="0.65">
               <line x1="65" y1="14" x2="73" y2="14" />
@@ -209,135 +338,150 @@ export function AnatomicalHalfBody({
             </g>
           )}
 
-          {/* Mirrored Horizontally -> Left Half Along Right Midline */}
           <g transform="translate(122, 0) scale(-1, 1)">
-            <g className="animate-gentle-breath">
+            <g className="animate-gentle-breath" style={{ transformOrigin: `${mx}px 160px` }}>
               <g
                 style={{
                   transform: `scaleY(${heightScale})`,
                   transformOrigin: `${mx}px 296px`,
-                  transition: 'transform 260ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'transform 480ms cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
               >
-              {/* Arm */}
-              <path
-                d={armPath}
-                fill="url(#whiteStudioBodyFill)"
-                stroke={isCompare ? '#D97706' : primaryStroke}
-                strokeOpacity={isCompare ? 0.55 : 0.92}
-                strokeWidth="1.35"
-                strokeLinejoin="round"
-                className="transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              />
-
-              {/* Current Body Contour */}
-              <path
-                d={currentBodyPath}
-                fill={isCompare ? 'rgba(217, 119, 6, 0.08)' : 'url(#whiteStudioBodyFill)'}
-                stroke={isCompare ? '#D97706' : primaryStroke}
-                strokeOpacity={isCompare ? 0.72 : 0.95}
-                strokeDasharray={isCompare ? '2.5 2' : undefined}
-                strokeWidth="1.45"
-                strokeLinejoin="round"
-                className="transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              />
-
-              {/* Ideal Goal Overlay Silhouette in Compare Mode */}
-              {isCompare && (
+                {/* Arm */}
                 <path
-                  d={idealBodyPath}
-                  fill="url(#whiteCompareTargetFill)"
-                  stroke="#0A6650"
-                  strokeWidth="1.75"
+                  d={armPath}
+                  fill="url(#whiteStudioBodyFill)"
+                  stroke={isCompare ? '#D97706' : primaryStroke}
+                  strokeOpacity={isCompare ? 0.55 : 0.92}
+                  strokeWidth="1.35"
                   strokeLinejoin="round"
-                  className="transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  className="transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 />
-              )}
 
-              {/* Warm Visceral Zone Glow */}
-              {isExcess && !isStructural && !isCompare && (
-                <ellipse
-                  cx={mx - waistW * 0.45}
-                  cy="132"
-                  rx={waistW * 0.46}
-                  ry="18"
-                  fill="url(#whiteVisceralHalo)"
-                />
-              )}
-
-              {/* Inner Leg Separation Cutout matching pure white background */}
-              <path
-                d={innerLegCutout}
-                fill="#FFFFFF"
-                stroke={isCompare ? '#0A6650' : primaryStroke}
-                strokeOpacity="0.88"
-                strokeWidth="1.1"
-                strokeLinejoin="round"
-                className="transition-all duration-300"
-              />
-              <line x1={mx} y1="176.5" x2={mx} y2="296.5" stroke="#FFFFFF" strokeWidth="2.4" />
-
-              {/* Anatomical Landmarks & Fascia Lines */}
-              <g
-                stroke="#0A6650"
-                strokeOpacity={isStructural ? 0.75 : 0.28}
-                fill="none"
-                strokeWidth={isStructural ? 1.05 : 0.8}
-              >
-                <path d={`M ${mx - 2} 66 Q ${mx - shoulderW * 0.45} 62, ${mx - shoulderW * 0.72} 69`} />
+                {/* Current Body Contour */}
                 <path
-                  d={
-                    isFemale
-                      ? `M ${mx - 2.5} 98 Q ${mx - chestW * 0.55} 102, ${mx - chestW * 0.8} 92`
-                      : `M ${mx - 2.5} 95 Q ${mx - chestW * 0.55} 99, ${mx - chestW * 0.82} 90`
-                  }
+                  d={currentBodyPath}
+                  fill={isCompare ? 'rgba(217, 119, 6, 0.08)' : 'url(#whiteStudioBodyFill)'}
+                  stroke={isCompare ? '#D97706' : primaryStroke}
+                  strokeOpacity={isCompare ? 0.72 : 0.95}
+                  strokeDasharray={isCompare ? '2.5 2' : undefined}
+                  strokeWidth="1.45"
+                  strokeLinejoin="round"
+                  className="transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 />
-                {isStructural && (
-                  <>
-                    <path d={`M ${mx - 2.5} 107 Q ${mx - chestW * 0.5} 111, ${mx - chestW * 0.72} 102`} />
-                    <path d={`M ${mx - 2.5} 116 Q ${mx - waistW * 0.45} 119, ${mx - waistW * 0.65} 112`} />
-                    <path d={`M ${mx - 2} 150 Q ${mx - hipW * 0.52} 148, ${mx - hipW * 0.76} 162`} />
-                    <line x1={mx - hipW * 0.54} y1="164" x2={mx - kneeW * 0.58} y2="226" />
-                    <line x1={mx - kneeW * 0.58} y1="229" x2={mx - 8.5} y2="287" />
-                    <line x1={mx - shoulderW * 0.75} y1="73" x2={mx - shoulderW - 1.5} y2="128" />
-                    <line x1={mx - shoulderW - 1.5} y1="128" x2={mx - shoulderW} y2="172" />
-                    {[62, 74, 86, 98, 110, 122, 134, 146].map((yPos) => (
-                      <circle key={yPos} cx={mx - 1.5} cy={yPos} r="1.15" fill="#0A6650" stroke="none" />
-                    ))}
-                  </>
+
+                {/* Depth shade overlay for 3D volume */}
+                <path
+                  d={currentBodyPath}
+                  fill="url(#depthShade)"
+                  stroke="none"
+                  className="pointer-events-none transition-all duration-500"
+                  style={{ opacity: 0.85 }}
+                />
+
+                {/* Ideal Goal Overlay Silhouette in Compare Mode */}
+                {isCompare && (
+                  <path
+                    d={idealBodyPath}
+                    fill="url(#whiteCompareTargetFill)"
+                    stroke="#0A6650"
+                    strokeWidth="1.75"
+                    strokeLinejoin="round"
+                    className="transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  />
                 )}
-                <line x1={mx - waistW} y1="131" x2={mx} y2="131" strokeDasharray="2 2" />
-              </g>
 
-              {/* Dashed Ideal Contour Reference in Tissue Mode */}
-              {!isCompare && (isExcess || whtrBonus > 0.08) && (
+                {/* Warm Visceral Zone Glow */}
+                {isExcess && !isStructural && !isCompare && (
+                  <ellipse
+                    cx={mx - waistW * 0.45}
+                    cy="132"
+                    rx={waistW * 0.46}
+                    ry="18"
+                    fill="url(#whiteVisceralHalo)"
+                    className="transition-all duration-500"
+                  />
+                )}
+
+                {/* Inner Leg Separation Cutout */}
                 <path
-                  d={idealContourPath}
-                  fill="none"
-                  stroke="#0A6650"
-                  strokeOpacity="0.65"
-                  strokeWidth="1.25"
-                  strokeDasharray="3.2 2.6"
-                  className="transition-all duration-300"
+                  d={innerLegCutout}
+                  fill="#FFFFFF"
+                  stroke={isCompare ? '#0A6650' : primaryStroke}
+                  strokeOpacity="0.88"
+                  strokeWidth="1.1"
+                  strokeLinejoin="round"
+                  className="transition-all duration-500"
                 />
-              )}
+                <line x1={mx} y1="176.5" x2={mx} y2="296.5" stroke="#FFFFFF" strokeWidth="2.4" />
 
-              {/* Crisp Anatomical Symmetry Axis */}
-              <line
-                x1={mx}
-                y1="10"
-                x2={mx}
-                y2="298"
-                stroke="#0F1B18"
-                strokeOpacity="0.16"
-                strokeWidth="0.9"
-                strokeDasharray="4 3"
-              />
+                {/* Anatomical Landmarks & Fascia Lines */}
+                <g
+                  stroke="#0A6650"
+                  strokeOpacity={isStructural ? 0.75 : 0.28}
+                  fill="none"
+                  strokeWidth={isStructural ? 1.05 : 0.8}
+                  className="transition-opacity duration-300"
+                >
+                  <path d={`M ${mx - 2} 66 Q ${mx - shoulderW * 0.45} 62, ${mx - shoulderW * 0.72} 69`} />
+                  <path
+                    d={
+                      isFemale
+                        ? `M ${mx - 2.5} 98 Q ${mx - chestW * 0.55} 102, ${mx - chestW * 0.8} 92`
+                        : `M ${mx - 2.5} 95 Q ${mx - chestW * 0.55} 99, ${mx - chestW * 0.82} 90`
+                    }
+                  />
+                  {isStructural && (
+                    <>
+                      <path d={`M ${mx - 2.5} 107 Q ${mx - chestW * 0.5} 111, ${mx - chestW * 0.72} 102`} />
+                      <path d={`M ${mx - 2.5} 116 Q ${mx - waistW * 0.45} 119, ${mx - waistW * 0.65} 112`} />
+                      <path d={`M ${mx - 2} 150 Q ${mx - hipW * 0.52} 148, ${mx - hipW * 0.76} 162`} />
+                      <line x1={mx - hipW * 0.54} y1="164" x2={mx - kneeW * 0.58} y2="226" />
+                      <line x1={mx - kneeW * 0.58} y1="229" x2={mx - 8.5} y2="287" />
+                      <line x1={mx - shoulderW * 0.75} y1="73" x2={mx - shoulderW - 1.5} y2="128" />
+                      <line x1={mx - shoulderW - 1.5} y1="128" x2={mx - shoulderW} y2="172" />
+                      {[62, 74, 86, 98, 110, 122, 134, 146].map((yPos) => (
+                        <circle key={yPos} cx={mx - 1.5} cy={yPos} r="1.15" fill="#0A6650" stroke="none" />
+                      ))}
+                    </>
+                  )}
+                  <line x1={mx - waistW} y1="131" x2={mx} y2="131" strokeDasharray="2 2" />
+                </g>
+
+                {/* Dashed Ideal Contour Reference */}
+                {!isCompare && (isExcess || whtrBonus > 0.08) && (
+                  <path
+                    d={idealContourPath}
+                    fill="none"
+                    stroke="#0A6650"
+                    strokeOpacity="0.65"
+                    strokeWidth="1.25"
+                    strokeDasharray="3.2 2.6"
+                    className="transition-all duration-500"
+                  />
+                )}
+
+                {/* Symmetry Axis */}
+                <line
+                  x1={mx}
+                  y1="10"
+                  x2={mx}
+                  y2="298"
+                  stroke="#0F1B18"
+                  strokeOpacity="0.16"
+                  strokeWidth="0.9"
+                  strokeDasharray="4 3"
+                />
               </g>
             </g>
           </g>
         </svg>
-      </button>
+      </div>
+
+      {/* Hint text */}
+      <p className="absolute bottom-1.5 left-0 right-0 text-center text-[10px] text-[#647570] opacity-70 pointer-events-none">
+        بکشید برای چرخش · ضربه برای لایه
+      </p>
     </div>
   );
 }
