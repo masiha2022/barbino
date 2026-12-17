@@ -1,0 +1,27 @@
+{
+  "bundle": "BarbiBash Offline Resource Pack",
+  "version": "1.0.0",
+  "fonts": [
+    "/offline/fonts/Vazirmatn-Regular.woff2",
+    "/offline/fonts/Vazirmatn-Medium.woff2",
+    "/offline/fonts/Vazirmatn-SemiBold.woff2",
+    "/offline/fonts/Vazirmatn-Bold.woff2",
+    "/offline/fonts/Vazirmatn-ExtraBold.woff2"
+  ],
+  "media": [
+    "/offline/media/favicon.svg",
+    "/offline/media/icon.svg",
+    "/offline/media/apple-touch-icon.png",
+    "/offline/media/og-image.png",
+    "/offline/media/pwa-192x192.png",
+    "/offline/media/pwa-512x512.png",
+    "/offline/media/pwa-maskable-512x512.png"
+  ],
+  "offlineCapabilities": [
+    "Complete Vazirmatn Persian font family bundled locally (zero CDN fonts)",
+    "All PWA icons & OpenGraph media bundled locally",
+    "Workbox Service Worker precaching via vite-plugin-pwa",
+    "Offline body composition, stress quiz, Iranian meal plan, and Jalali birth profile engine",
+    "Local offline lead queue with automatic retry sync"
+  ]
+}

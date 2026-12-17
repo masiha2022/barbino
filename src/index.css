@@ -1,0 +1,333 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/offline/fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/offline/fonts/Vazirmatn-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/offline/fonts/Vazirmatn-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/offline/fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/offline/fonts/Vazirmatn-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --font-sans: "Vazirmatn", system-ui, -apple-system, sans-serif;
+    --accent: #0a6650;
+    --accent-hover: #085341;
+    --accent-tint: #e4f3ee;
+    --surface-bg: #eff3f1;
+    --surface-card: rgba(255, 255, 255, 0.92);
+    --text-main: #0f1b18;
+  }
+
+  :root[data-theme="barbie"] {
+    --accent: #be185d;
+    --accent-hover: #9d174d;
+    --accent-tint: #fce7f3;
+  }
+
+  :root[data-theme="athletic"] {
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-tint: #dbeafe;
+  }
+
+  :root[data-mode="dark"] {
+    --surface-bg: #111615;
+    --surface-card: rgba(24, 31, 29, 0.92);
+    --text-main: #eef3f1;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--surface-bg);
+    color: var(--text-main);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    touch-action: manipulation;
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: background-color 260ms ease, color 260ms ease;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dark mode subtle card & control harmony while keeping white anatomy canvas untouched */
+:root[data-mode="dark"] .app-shell-surface {
+  background: radial-gradient(circle at 12% 10%, rgba(124, 232, 198, 0.06), transparent 45%), #111615;
+  color: #eef3f1;
+}
+
+:root[data-mode="dark"] .app-shell-bar {
+  background-color: rgba(20, 26, 24, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:root[data-mode="dark"] main .bg-white:not([data-anatomy-white="true"]) {
+  background-color: rgba(26, 33, 31, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  color: #eef3f1;
+}
+
+:root[data-mode="dark"] main [class*="text-[#0F1B18]"] {
+  color: #eef3f1 !important;
+}
+
+:root[data-mode="dark"] main [class*="text-[#52635E]"],
+:root[data-mode="dark"] main [class*="text-[#647570]"] {
+  color: #9cb0aa !important;
+}
+
+:root[data-mode="dark"] main [class*="bg-[#F6F9F8]"],
+:root[data-mode="dark"] main [class*="bg-[#F4F8F6]"],
+:root[data-mode="dark"] main [class*="bg-[#F4F7F5]"],
+:root[data-mode="dark"] main [class*="bg-[#F3F7F5]"],
+:root[data-mode="dark"] main [class*="bg-[#F1F5F3]"],
+:root[data-mode="dark"] main [class*="bg-[#EFF3F1]"],
+:root[data-mode="dark"] main [class*="bg-[#E3EBE7]"] {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+/* Tactile studio capsule range slider for mobile & desktop precision */
+input[type="range"].barbi-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].barbi-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--accent) 0%, var(--accent) 32%, #ffffff 36%, #ffffff 100%);
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 8px rgba(10, 102, 80, 0.22), 0 1px 2px rgba(15, 27, 24, 0.1);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].barbi-slider::-webkit-slider-thumb:hover,
+input[type="range"].barbi-slider::-webkit-slider-thumb:active {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 5px rgba(10, 102, 80, 0.14), 0 4px 12px rgba(10, 102, 80, 0.28);
+}
+
+input[type="range"].barbi-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--accent) 0%, var(--accent) 32%, #ffffff 36%, #ffffff 100%);
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 8px rgba(10, 102, 80, 0.22);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 639px) {
+  input[type="range"].barbi-slider {
+    height: 5px;
+  }
+
+  input[type="range"].barbi-slider::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+  }
+
+  input[type="range"].barbi-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* Official Google Sign-In button styling */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  background-color: #ffffff;
+  border: 1px solid #d5d9d6;
+  border-radius: 14px;
+  box-sizing: border-box;
+  color: #141917;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  height: 48px;
+  outline: none;
+  overflow: hidden;
+  padding: 0 16px;
+  position: relative;
+  text-align: center;
+  transition: background-color 180ms, border-color 180ms, box-shadow 180ms, transform 160ms;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  background-color: #f8f9f8;
+  border-color: #bcc3be;
+  box-shadow: 0 2px 8px rgba(20, 25, 23, 0.06);
+}
+
+.gsi-material-button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.gsi-material-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.gsi-material-button-content-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.gsi-material-button-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes softScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes gentleBreath {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.012);
+  }
+}
+
+@keyframes gradientFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-soft-scale-in {
+  animation: softScaleIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gentle-breath {
+  animation: gentleBreath 4.2s ease-in-out infinite;
+  transform-origin: center center;
+}
+
+.animate-gradient-cta {
+  background-size: 200% 200%;
+  animation: gradientFlow 5s ease infinite;
+}
+
+.animate-stagger-1 {
+  animation: fadeSlideUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
+}
+
+.animate-stagger-2 {
+  animation: fadeSlideUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.animate-stagger-3 {
+  animation: fadeSlideUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide-up,
+  .animate-soft-scale-in,
+  .animate-gentle-breath,
+  .animate-gradient-cta,
+  .animate-stagger-1,
+  .animate-stagger-2,
+  .animate-stagger-3 {
+    animation: none !important;
+    transition: none !important;
+  }
+}

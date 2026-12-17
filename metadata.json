@@ -1,0 +1,6 @@
+{
+  "name": "همیشه باربی‌باش | محاسبه‌گر هوشمند اضافه وزن",
+  "description": "محاسبه هوشمند اضافه وزن، شاخص توده بدنی، وزن ایده‌آل و دریافت مشاوره تخصصی تناسب اندام با مجموعه همیشه باربی‌باش",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
