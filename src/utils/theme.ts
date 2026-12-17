@@ -13,7 +13,7 @@ export interface AppThemeConfig {
 export const APP_THEMES: Record<AppThemeKey, AppThemeConfig> = {
   mineral: {
     key: 'mineral',
-    label: 'مینیمال سبز',
+    label: 'مینیمال سبز زمردی',
     primary: '#0A6650',
     primaryHover: '#085341',
     tint: '#E4F3EE',
@@ -22,11 +22,11 @@ export const APP_THEMES: Record<AppThemeKey, AppThemeConfig> = {
   },
   barbie: {
     key: 'barbie',
-    label: 'کلاسیک باربی',
-    primary: '#BE185D',
-    primaryHover: '#9D174D',
-    tint: '#FCE7F3',
-    dark: '#1F1018',
+    label: 'لوکس باربی (صورتی + طلایی)',
+    primary: '#DB2777',
+    primaryHover: '#BE185D',
+    tint: '#FDF2F8',
+    dark: '#1A0F16',
     accentLight: '#F9A8D4',
   },
   athletic: {
