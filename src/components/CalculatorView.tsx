@@ -30,7 +30,7 @@ import {
   toPersianDigits,
 } from '../utils/bodyAnalysis';
 import { triggerHaptic } from '../utils/haptics';
-import { AnatomicalHalfBody } from './AnatomicalHalfBody';
+import { AnatomicalBody3D } from './AnatomicalBody3D';
 import { CityPicker } from './CityPicker';
 
 interface CalculatorViewProps {
@@ -669,8 +669,8 @@ export function CalculatorView({
         </button>
       </div>
 
-      {/* Left 1/3 Column: Pure White Anatomical Studio Viewport */}
-      <AnatomicalHalfBody
+      {/* Left 1/3 Column: Three.js 3D Anatomical Studio Viewport */}
+      <AnatomicalBody3D
         gender={input.gender}
         heightCm={input.heightCm}
         bmi={liveResult.bmi}
